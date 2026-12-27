@@ -7,7 +7,7 @@ x-ac-shared-conf: &ac-shared-conf
 
   <<: *networks
 
-  working_dir: /azerothcore
+  working_dir: "${WORKING_DIR}"
 
   depends_on:
     ac-database:
@@ -21,27 +21,27 @@ services:
 
     <<: *networks
 
-    image: "docker.io/mysql:8.0"
-    container_name: "acore-database"
+    image: "docker.io/mysql:${DATABASE_TAG:-8.0}"
+    container_name: "${DATABASE_CONTAINER_NAME}"
   
-    restart: unless-stopped
-
-    cap_add:
-      - SYS_NICE # CAP_SYS_NICE
-
     ports:
-      - ${DOCKER_DB_EXTERNAL_PORT:-63306}:3306
+      - "${DATABASE_PORT:-63306}:3306"
 
     expose:
       - 3306
 
     environment:
-      - MYSQL_ROOT_PASSWORD=${DOCKER_DB_ROOT_PASSWORD:-password}
+      - MYSQL_ROOT_PASSWORD=${DATABASE_ROOT_PASSWORD:-password}
 
     volumes:
       - type: volume
-        source: ac-database
-        target: /var/lib/mysql
+        source: "${DATABASE_NAME}"
+        target: "/var/lib/mysql"
+
+    restart: unless-stopped
+
+    cap_add:
+      - SYS_NICE # CAP_SYS_NICE
 
     healthcheck:
       test: '/usr/bin/mysql --user=root --password=$$MYSQL_ROOT_PASSWORD --execute "SHOW DATABASES;"'
@@ -53,41 +53,44 @@ services:
 
   ac-worldserver:
 
-    container_name: acore-docker-ac-worldserver-1 # fixed container name to simplify the attach process
-    image: "docker.io/acore/ac-wotlk-worldserver:${DOCKER_IMAGE_TAG:-master}"
-
     <<: *ac-shared-conf
 
-    stdin_open: true
-    tty: true
+    image: "docker.io/acore/ac-wotlk-worldserver:${WORLD_TAG:-master}"
+    container_name: "${WORLD_CONTAINER_NAME}"
+
+    ports:
+      - "${WORLD_PORT:-8085}:8085"
+      - "${WORLD_SOAP_PORT:-7878}:7878"
+
+    expose:
+      - 8085
+
+    volumes:
+      - "${LUA_PATH}:/azerothcore/env/dist/bin/lua_scripts/scripts"
+      - "${DOCKER_VOL_CLIENT_DATA}:${AC_DATA_PATH}:ro"
+
+    environment:
+
+      AC_DATA_DIR: "${AC_DATA_PATH}"
+      AC_LOGS_DIR: "${AC_LOGS_PATH}"
+
+      AC_LOGIN_DATABASE_INFO: "${DATABASE_NAME};3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_auth"
+      AC_WORLD_DATABASE_INFO: "${DATABASE_NAME};3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_world"
+      AC_CHARACTER_DATABASE_INFO: "${DATABASE_NAME};3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_characters"
+
+      AC_CLOSE_IDLE_CONNECTIONS: "${AC_CLOSE_IDLE_CONNECTIONS}"
+
+    user: ${WORLD_USER:-acore}
+
+    stdin_open: "${WORLD_STDIN_OPEN}"
+    tty: "${WORLD_TTY}"
 
     cap_add:
       - SYS_NICE # CAP_SYS_NICE
 
     restart: unless-stopped
 
-    privileged: true
-
-    user: ${DOCKER_USER:-acore}
-
-    ports:
-      - ${DOCKER_WORLD_EXTERNAL_PORT:-8085}:8085
-      - ${DOCKER_SOAP_EXTERNAL_PORT:-7878}:7878
-
-    expose:
-      - 8085
-
-    volumes:
-      - ./scripts/lua:/azerothcore/env/dist/bin/lua_scripts/scripts
-      - "${DOCKER_VOL_CLIENT_DATA:-ac-client-data}:/azerothcore/env/dist/data:ro"
-
-    environment:
-      AC_DATA_DIR: "/azerothcore/env/dist/data"
-      AC_LOGS_DIR: "/azerothcore/env/dist/logs"
-      AC_LOGIN_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_auth"
-      AC_WORLD_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_world"
-      AC_CHARACTER_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_characters"
-      AC_CLOSE_IDLE_CONNECTIONS: "0"
+    privileged: "${WORLD_PRIVILEGED}"
 
     depends_on:
 
@@ -105,26 +108,26 @@ services:
   ac-authserver:
 
     <<: *ac-shared-conf
-    tty: true
 
-    image: "docker.io/acore/ac-wotlk-authserver:${DOCKER_IMAGE_TAG:-master}"
-    container_name: "ac-authserver"
-
-    restart: unless-stopped
+    image: "docker.io/acore/ac-wotlk-authserver:${AUTH_TAG:-master}"
+    container_name: "${AUTH_CONTAINER_NAME}"
 
     ports:
-      - ${DOCKER_AUTH_EXTERNAL_PORT:-3724}:3724
+      - "${AUTH_PORT:-3724}:3724"
 
     expose:
       - 3724
 
     environment:
 
-      AC_LOGS_DIR: "/azerothcore/env/dist/logs"
-      AC_TEMP_DIR: "/azerothcore/env/dist/temp"
-      AC_LOGIN_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_auth"
+      AC_LOGS_DIR: "${AC_LOGS_PATH}"
+      AC_TEMP_DIR: "${AC_TEMP_PATH}"
+      AC_LOGIN_DATABASE_INFO: "${DATABASE_NAME};3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_auth"
       AC_SQLDRIVER_LOG_FILE: "SQLDriver.log"
       AC_SQLDRIVER_QUERY_LOGGING: "1"
+
+    restart: unless-stopped
+    tty: "${AUTH_TTY}"
 
     depends_on:
 
@@ -140,10 +143,10 @@ services:
 
   ac-eluna-ts-dev:
 
-    user: "1001:100"
+    image: "docker.io/acore/eluna-ts:${ELUNA_TS_TAG}"
+    container_name: "${ELUNA_TS_CONTAINER_NAME}"
 
-    image: "docker.io/acore/eluna-ts:master"
-    container_name: "ac-eluna-ts-dev"
+    user: "${ELUNA_TS_USER}"
 
     environment:
       HOME: /tmp
@@ -165,9 +168,9 @@ services:
 
     volumes:
       # from typescript
-      - ./scripts/typescript:/eluna-ts/modules
+      - "${TS_PATH}:/eluna-ts/modules"
       # to lua
-      - ./scripts/lua:/eluna-ts/dist/
+      - "${LUA_PATH}:/eluna-ts/dist/"
 
 # ------- CLIENT DATA -------
 
@@ -175,11 +178,11 @@ services:
 
     <<: *networks
 
-    image: "docker.io/acore/ac-wotlk-client-data:${DOCKER_IMAGE_TAG:-master}"
-    container_name: "ac-client-data"
+    image: "docker.io/acore/ac-wotlk-client-data:${CLIENT_DATA_TAG:-master}"
+    container_name: "${CLIENT_DATA_CONTAINER_NAME}"
 
     volumes:
-      - "${DOCKER_VOL_CLIENT_DATA:-ac-client-data}:/azerothcore/env/dist/data"
+      - "${DOCKER_VOL_CLIENT_DATA:-ac-client-data}:${AC_DATA_PATH}"
 
 # ------- DATABASE IMPORT -------
 
@@ -187,20 +190,21 @@ services:
 
     <<: *ac-shared-conf
 
-    image: docker.io/acore/ac-wotlk-db-import:${DOCKER_IMAGE_TAG:-master}
-    container_name: "ac-db-import"
+    image: docker.io/acore/ac-wotlk-db-import:${DATABASE_IMPORT_TAG:-master}
+    container_name: "${DATABASE_IMPORT_CONTAINER_NAME}"
 
     environment:
 
-      AC_DISABLE_INTERACTIVE: "1"
-      AC_DATA_DIR: "/azerothcore/env/dist/data"
-      AC_LOGS_DIR: "/azerothcore/env/dist/logs"
-      AC_LOGIN_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_auth"
-      AC_WORLD_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_world"
-      AC_CHARACTER_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_characters"
-      AC_CLOSE_IDLE_CONNECTIONS: "0"
+      AC_DISABLE_INTERACTIVE: "${AC_DISABLE_INTERACTIVE}"
+      AC_DATA_DIR: "${AC_DATA_PATH}"
+      AC_LOGS_DIR: "${AC_LOGS_PATH}"
+      AC_LOGIN_DATABASE_INFO: "${DATABASE_NAME};3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_auth"
+      AC_WORLD_DATABASE_INFO: "${DATABASE_NAME};3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_world"
+      AC_CHARACTER_DATABASE_INFO: "${DATABASE_NAME};3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_characters"
+      AC_CLOSE_IDLE_CONNECTIONS: "${AC_CLOSE_IDLE_CONNECTIONS}"
 
     depends_on:
+
       ac-database:
         condition: service_healthy
 
@@ -210,14 +214,14 @@ services:
 
     <<: *networks
   
-    image: "docker.io/phpmyadmin:latest"
-    container_name: "ac-phpmyadmin"
+    image: "docker.io/phpmyadmin:${DATABASE_UI_TAG}"
+    container_name: "${DATABASE_UI_CONTAINER_NAME}"
 
     ports:
-      - ${DOCKER_PHPMYADMIN_PORT:-8080}:80
+      - ${DATABASE_UI_PORT:-8080}:80
 
     environment:
-      - PMA_ARBITRARY=1
+      - PMA_ARBITRARY=${PMA_ARBITRARY}
 
     profiles: []
 
