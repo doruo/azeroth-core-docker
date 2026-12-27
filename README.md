@@ -1,9 +1,6 @@
-# ACore docker compose
+# AzerothCore Docker Compose
 
 <img src="https://www.azerothcore.org/images/logo.png" alt="logo" width="200"/>
-
-* Table of Contents
-{:toc}
 
 Video Demo:
 
@@ -88,7 +85,6 @@ If you need support about the docker installation, use one of the following chan
 * Report an issue on github: https://github.com/azerothcore/acore-docker/issues
 
 If your issue is about the server or you want to report a bug, check our page on [How to ask for help](https://www.azerothcore.org/wiki/how-to-ask-for-help)
-
 
 ## Stop or restart the services
 
