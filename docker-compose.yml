@@ -4,51 +4,79 @@ x-networks: &networks
     - ac-network
 
 x-ac-shared-conf: &ac-shared-conf
+
   <<: *networks
+
   working_dir: /azerothcore
+
   depends_on:
     ac-database:
       condition: service_healthy
 
 services:
+
+# ------- DATABASE -------
+
   ac-database:
+
     <<: *networks
-    image: mysql:8.0
+
+    image: "docker.io/mysql:8.0"
+    container_name: "acore-database"
+  
     restart: unless-stopped
+
     cap_add:
       - SYS_NICE # CAP_SYS_NICE
+
     ports:
       - ${DOCKER_DB_EXTERNAL_PORT:-63306}:3306
+
     expose:
       - 3306
+
     environment:
       - MYSQL_ROOT_PASSWORD=${DOCKER_DB_ROOT_PASSWORD:-password}
+
     volumes:
       - type: volume
         source: ac-database
         target: /var/lib/mysql
+
     healthcheck:
       test: '/usr/bin/mysql --user=root --password=$$MYSQL_ROOT_PASSWORD --execute "SHOW DATABASES;"'
       interval: 2s
       timeout: 40s
       retries: 20
 
+# ------- WORLD SERVER -------
+
   ac-worldserver:
+
     container_name: acore-docker-ac-worldserver-1 # fixed container name to simplify the attach process
+    image: "docker.io/acore/ac-wotlk-worldserver:${DOCKER_IMAGE_TAG:-master}"
+
     <<: *ac-shared-conf
+
     stdin_open: true
     tty: true
+
     cap_add:
       - SYS_NICE # CAP_SYS_NICE
-    image: acore/ac-wotlk-worldserver:${DOCKER_IMAGE_TAG:-master}
+
     restart: unless-stopped
+
     privileged: true
+
     user: ${DOCKER_USER:-acore}
+
     ports:
       - ${DOCKER_WORLD_EXTERNAL_PORT:-8085}:8085
       - ${DOCKER_SOAP_EXTERNAL_PORT:-7878}:7878
+
     expose:
       - 8085
+
     volumes:
       - ./scripts/lua:/azerothcore/env/dist/bin/lua_scripts/scripts
       - "${DOCKER_VOL_CLIENT_DATA:-ac-client-data}:/azerothcore/env/dist/data:ro"
@@ -60,63 +88,110 @@ services:
       AC_WORLD_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_world"
       AC_CHARACTER_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_characters"
       AC_CLOSE_IDLE_CONNECTIONS: "0"
+
     depends_on:
+
       ac-eluna-ts-dev:
         condition: service_started
+
       ac-client-data:
         condition: service_completed_successfully
+
       ac-db-import:
         condition: service_completed_successfully
 
+# ------- AUTHENTIFICATION SERVER -------
+
   ac-authserver:
+
     <<: *ac-shared-conf
     tty: true
-    image: acore/ac-wotlk-authserver:${DOCKER_IMAGE_TAG:-master}
+
+    image: "docker.io/acore/ac-wotlk-authserver:${DOCKER_IMAGE_TAG:-master}"
+    container_name: "ac-authserver"
+
     restart: unless-stopped
+
     ports:
       - ${DOCKER_AUTH_EXTERNAL_PORT:-3724}:3724
+
     expose:
       - 3724
+
     environment:
+
       AC_LOGS_DIR: "/azerothcore/env/dist/logs"
       AC_TEMP_DIR: "/azerothcore/env/dist/temp"
       AC_LOGIN_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_auth"
       AC_SQLDRIVER_LOG_FILE: "SQLDriver.log"
       AC_SQLDRIVER_QUERY_LOGGING: "1"
+
     depends_on:
+
       ac-database:
         condition: service_healthy
+
       ac-db-import:
         condition: service_completed_successfully
 
+# ------- TS TO ELUNA LUA CONVERTER -------
+
+# TS files to Lua scripts compatible with the Eluna system
+
   ac-eluna-ts-dev:
-    image: acore/eluna-ts:master
+
+    user: "1001:100"
+
+    image: "docker.io/acore/eluna-ts:master"
+    container_name: "ac-eluna-ts-dev"
+
+    environment:
+      HOME: /tmp
+      NPM_CONFIG_CACHE: /tmp/.npm
+
     # the build:lib is done in the healthcheck
     command: sh -c "cd /eluna-ts/modules && touch index.ts && npm install && cd /eluna-ts && npm run dev"
+
     # small workaround to make the other services to wait for the eluna-ts build
     healthcheck:
+
       test: sh -c "cd /eluna-ts/modules/eluna-ts && npm run build:lib && npm run build"
       timeout: 60s
       retries: 10
       interval: 5s
       start_period: 10s
+
     restart: unless-stopped
+
     volumes:
       # from typescript
       - ./scripts/typescript:/eluna-ts/modules
       # to lua
       - ./scripts/lua:/eluna-ts/dist/
 
+# ------- CLIENT DATA -------
+
   ac-client-data:
+
     <<: *networks
-    image: acore/ac-wotlk-client-data:${DOCKER_IMAGE_TAG:-master}
+
+    image: "docker.io/acore/ac-wotlk-client-data:${DOCKER_IMAGE_TAG:-master}"
+    container_name: "ac-client-data"
+
     volumes:
       - "${DOCKER_VOL_CLIENT_DATA:-ac-client-data}:/azerothcore/env/dist/data"
 
+# ------- DATABASE IMPORT -------
+
   ac-db-import:
+
     <<: *ac-shared-conf
-    image: acore/ac-wotlk-db-import:${DOCKER_IMAGE_TAG:-master}
+
+    image: docker.io/acore/ac-wotlk-db-import:${DOCKER_IMAGE_TAG:-master}
+    container_name: "ac-db-import"
+
     environment:
+
       AC_DISABLE_INTERACTIVE: "1"
       AC_DATA_DIR: "/azerothcore/env/dist/data"
       AC_LOGS_DIR: "/azerothcore/env/dist/logs"
@@ -124,17 +199,26 @@ services:
       AC_WORLD_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_world"
       AC_CHARACTER_DATABASE_INFO: "ac-database;3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_characters"
       AC_CLOSE_IDLE_CONNECTIONS: "0"
+
     depends_on:
       ac-database:
         condition: service_healthy
 
+# ------- DATABASE INTERFACE -------
+
   phpmyadmin:
+
     <<: *networks
-    image: phpmyadmin
+  
+    image: "docker.io/phpmyadmin:latest"
+    container_name: "ac-phpmyadmin"
+
     ports:
       - ${DOCKER_PHPMYADMIN_PORT:-8080}:80
+
     environment:
       - PMA_ARBITRARY=1
+
     profiles: []
 
 volumes:
