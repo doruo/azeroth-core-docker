@@ -1,6 +1,8 @@
 # AzerothCore Docker Compose
 
-<img src="https://www.azerothcore.org/images/logo.png" alt="logo" width="200"/>
+<a href="https://www.azerothcore.org">
+   <img src="https://www.azerothcore.org/images/logo.png" alt="logo" width="200"/>
+</a>
 
 Video Demo:
 
