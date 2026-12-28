@@ -1,4 +1,4 @@
-/docker-compose.override.yml
+# Scripts
 /scripts/*
 !/scripts/*/
 /scripts/*/*
@@ -6,16 +6,17 @@
 !/scripts/typescript/examples
 !/scripts/typescript/tsconfig.json
 !/scripts/typescript/package.json
-/var/*
-!/var/.gitkeep
-!/var/shared
-/var/shared/*
-!/var/shared/.gitkeep
-/conf/*
-!/conf/dist
 
-.env
+*.env
 
 !.gitkeep
 
+# NodeJS
 npm_modules
+
+# IDE
+.vscode
+.idea
+
+# Backups
+backups/
