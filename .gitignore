@@ -20,3 +20,6 @@ npm_modules
 
 # Backups
 backups/
+
+# Modules (add-ons)
+/modules/*
