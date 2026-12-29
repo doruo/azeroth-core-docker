@@ -10,11 +10,15 @@ BACKUPS_DIR="$SCRIPT_DIR/../backups"
 
 ENV_FILE="$SCRIPT_DIR/../.env"
 
+set -a
+source "$ENV_FILE"
+set +a
+
 # 29-12-2026/20:19
-STAMP="$(TZ=Europe/Paris date '+%d-%m-%Y/%H-%M')"
+STAMP="$(TZ=$TZ date '+%d-%m-%Y/%H-%M')"
 
 # 29-12-2026-20:19
-STAMP_FULL="$(TZ=Europe/Paris date '+%d-%m-%Y-%H-%M')"
+STAMP_FULL="$(TZ=$TZ date '+%d-%m-%Y-%H-%M')"
 
 FILE_DIR="$BACKUPS_DIR/$STAMP"
 FILE_EXT="sql"
@@ -24,10 +28,6 @@ DATABASES="acore_auth acore_characters acore_world"
 # ----- INIT -----
 
 cd "$SCRIPT_DIR"
-
-set -a
-source "$ENV_FILE"
-set +a
 
 # ----- START -----
 
