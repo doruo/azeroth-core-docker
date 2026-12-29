@@ -25,13 +25,13 @@ services:
     container_name: "${DATABASE_CONTAINER_NAME}"
   
     ports:
-      - "${DATABASE_PORT:-63306}:3306"
+      - "${DATABASE_PORT:-63306}:${DATABASE_CONTAINER_PORT}"
 
     expose:
-      - 3306
+      - "${DATABASE_CONTAINER_PORT}"
 
     environment:
-      - MYSQL_ROOT_PASSWORD=${DATABASE_ROOT_PASSWORD:-password}
+      - MYSQL_ROOT_PASSWORD=${DATABASE_PASSWORD:-password}
 
     volumes:
       - type: volume
@@ -44,7 +44,7 @@ services:
       - SYS_NICE # CAP_SYS_NICE
 
     healthcheck:
-      test: '/usr/bin/mysql --user=root --password=$$MYSQL_ROOT_PASSWORD --execute "SHOW DATABASES;"'
+      test: '/usr/bin/mysql --user=${DATABASE_USER} --password=$$MYSQL_ROOT_PASSWORD --execute "SHOW DATABASES;"'
       interval: 2s
       timeout: 40s
       retries: 20
@@ -74,9 +74,9 @@ services:
       AC_DATA_DIR: "${AC_DATA_PATH}"
       AC_LOGS_DIR: "${AC_LOGS_PATH}"
 
-      AC_LOGIN_DATABASE_INFO: "${DATABASE_NAME};3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_auth"
-      AC_WORLD_DATABASE_INFO: "${DATABASE_NAME};3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_world"
-      AC_CHARACTER_DATABASE_INFO: "${DATABASE_NAME};3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_characters"
+      AC_LOGIN_DATABASE_INFO:     "${DATABASE_NAME};${DATABASE_CONTAINER_PORT};${DATABASE_USER};${DATABASE_PASSWORD:-password};acore_auth"
+      AC_WORLD_DATABASE_INFO:     "${DATABASE_NAME};${DATABASE_CONTAINER_PORT};${DATABASE_USER};${DATABASE_PASSWORD:-password};acore_world"
+      AC_CHARACTER_DATABASE_INFO: "${DATABASE_NAME};${DATABASE_CONTAINER_PORT};${DATABASE_USER};${DATABASE_PASSWORD:-password};acore_characters"
 
       AC_CLOSE_IDLE_CONNECTIONS: "${AC_CLOSE_IDLE_CONNECTIONS}"
 
@@ -122,7 +122,7 @@ services:
 
       AC_LOGS_DIR: "${AC_LOGS_PATH}"
       AC_TEMP_DIR: "${AC_TEMP_PATH}"
-      AC_LOGIN_DATABASE_INFO: "${DATABASE_NAME};3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_auth"
+      AC_LOGIN_DATABASE_INFO: "${DATABASE_NAME};${DATABASE_CONTAINER_PORT};${DATABASE_USER};${DATABASE_PASSWORD:-password};acore_auth"
       AC_SQLDRIVER_LOG_FILE: "SQLDriver.log"
       AC_SQLDRIVER_QUERY_LOGGING: "1"
 
@@ -195,13 +195,16 @@ services:
 
     environment:
 
-      AC_DISABLE_INTERACTIVE: "${AC_DISABLE_INTERACTIVE}"
-      AC_DATA_DIR: "${AC_DATA_PATH}"
-      AC_LOGS_DIR: "${AC_LOGS_PATH}"
-      AC_LOGIN_DATABASE_INFO: "${DATABASE_NAME};3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_auth"
-      AC_WORLD_DATABASE_INFO: "${DATABASE_NAME};3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_world"
-      AC_CHARACTER_DATABASE_INFO: "${DATABASE_NAME};3306;root;${DOCKER_DB_ROOT_PASSWORD:-password};acore_characters"
-      AC_CLOSE_IDLE_CONNECTIONS: "${AC_CLOSE_IDLE_CONNECTIONS}"
+      AC_DISABLE_INTERACTIVE:     "${AC_DISABLE_INTERACTIVE}"
+  
+      AC_DATA_DIR:                "${AC_DATA_PATH}"
+      AC_LOGS_DIR:                "${AC_LOGS_PATH}"
+
+      AC_LOGIN_DATABASE_INFO:     "${DATABASE_NAME};${DATABASE_CONTAINER_PORT};${DATABASE_USER};${DATABASE_PASSWORD:-password};acore_auth"
+      AC_WORLD_DATABASE_INFO:     "${DATABASE_NAME};${DATABASE_CONTAINER_PORT};${DATABASE_USER};${DATABASE_PASSWORD:-password};acore_world"
+      AC_CHARACTER_DATABASE_INFO: "${DATABASE_NAME};${DATABASE_CONTAINER_PORT};${DATABASE_USER};${DATABASE_PASSWORD:-password};acore_characters"
+    
+      AC_CLOSE_IDLE_CONNECTIONS:  "${AC_CLOSE_IDLE_CONNECTIONS}"
 
     depends_on:
 
