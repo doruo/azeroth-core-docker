@@ -1,11 +1,11 @@
 # Scripts
-/scripts/*
-!/scripts/*/
-/scripts/*/*
-!/scripts/*/.gitkeep
-!/scripts/typescript/examples
-!/scripts/typescript/tsconfig.json
-!/scripts/typescript/package.json
+/scripts-eluna/*
+!/scripts-eluna/*/
+/scripts-eluna/*/*
+!/scripts-eluna/*/.gitkeep
+!/scripts-eluna/typescript/examples
+!/scripts-eluna/typescript/tsconfig.json
+!/scripts-eluna/typescript/package.json
 
 *.env
 
