@@ -254,7 +254,7 @@ Check the [AzerothCore wiki](https://www.azerothcore.org/wiki/documentation_inde
 
 The worldserver container included in our docker compose integrates the Eluna module
 
-You just need to install your lua scripts inside the /scripts/lua folder and you are ready to go!
+You just need to install your lua scripts inside the /scripts-eluna/lua folder and you are ready to go!
 
 Check the [Eluna documentation](https://github.com/ElunaLuaEngine/Eluna/blob/master/README.md) to learn how to work with this system
 
@@ -262,9 +262,9 @@ Check the [Eluna documentation](https://github.com/ElunaLuaEngine/Eluna/blob/mas
 
 This project also integrates the [Eluna-TS](https://github.com/azerothcore/eluna-ts) system which allows you to create your custom scripts in Typescript! 
 
-What you need is just create an "index.ts" within the **/scripts/typescript** folder and you can directly start by writing your scripts there or creating other files to import.
+What you need is just create an "index.ts" within the **/scripts-eluna/typescript** folder and you can directly start by writing your scripts there or creating other files to import.
 
-Inside our **docker compose.yml** there's the **ac-eluna-ts-dev** service which check changes on **/scripts/typescript** folder to automatically recompile your TS files into Lua.
+Inside our **docker compose.yml** there's the **ac-eluna-ts-dev** service which check changes on **/scripts-eluna/typescript** folder to automatically recompile your TS files into Lua.
 
 **Disclaimer:** Eluna-TS is based on [TypeScriptToLua](https://typescripttolua.github.io/) which is a Typescript limited environment. You cannot use all the Typescript features, check their page for more info.
 
