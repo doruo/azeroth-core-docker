@@ -40,7 +40,7 @@ for database in $DATABASES; do
     echo -e "\nStarted backup for $database at: $BACKUPS_DIR"
     
     # Create folder
-    mkdir -pv "$FILE_DIR"
+    mkdir -p "$FILE_DIR"
 
     # Create file path
     touch "$file_path"
