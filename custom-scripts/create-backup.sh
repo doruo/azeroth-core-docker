@@ -31,13 +31,15 @@ cd "$SCRIPT_DIR"
 
 # ----- START -----
 
-echo "Start creating backups for: $STAMP_FULL"
+echo "Start creating backups at: $STAMP_FULL"
+echo "Path: $BACKUPS_DIR"
+
 for database in $DATABASES; do 
 
     file_name="$database-$STAMP_FULL.$FILE_EXT"
     file_path="$FILE_DIR/$file_name"
 
-    echo -e "\nStarted backup for $database at: $BACKUPS_DIR"
+    echo -e "\nStarted backup for $database"
     
     # Create folder
     mkdir -p "$FILE_DIR"
@@ -46,7 +48,7 @@ for database in $DATABASES; do
     touch "$file_path"
 
     # Create backup
-    docker compose exec -it "$DATABASE_NAME" mysqldump -h 127.0.0.1 -P"$DATABASE_CONTAINER_PORT" -u"$DATABASE_USER" -p"$DATABASE_PASSWORD" $database > "$file_path"
+    docker compose exec -T "$DATABASE_NAME" mysqldump -h 127.0.0.1 -P"$DATABASE_CONTAINER_PORT" -u"$DATABASE_USER" -p"$DATABASE_PASSWORD" $database > "$file_path"
 
     echo "Completed !"
 done
