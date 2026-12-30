@@ -39,7 +39,7 @@ create_backup() {
     touch "$file_path" # Create file
 
     # Create backup
-    docker compose exec -T "$DATABASE_NAME" mysqldump -h 127.0.0.1 -P"$DATABASE_CONTAINER_PORT" -u"$DATABASE_USER" -p"$DATABASE_PASSWORD" $database > "$file_path"
+    docker compose exec -T "$DATABASE_SERVICE_NAME" mysqldump -h 127.0.0.1 -P"$DATABASE_CONTAINER_PORT" -u"$DATABASE_USER" -p"$DATABASE_PASSWORD" $database > "$file_path"
 
     echo "Completed !"
 }
