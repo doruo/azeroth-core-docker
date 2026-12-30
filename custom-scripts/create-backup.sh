@@ -3,13 +3,13 @@ set -Eeuo pipefail
 
 echo "Setting up..."
 
-# ----- GLOBALS -----
+# ----- GLOBALS ---------------
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 BACKUPS_DIR="$SCRIPT_DIR/../backups"
 
+# Import vars from .env
 ENV_FILE="$SCRIPT_DIR/../.env"
-
 set -a
 source "$ENV_FILE"
 set +a
@@ -25,34 +25,49 @@ FILE_EXT="sql"
 
 DATABASES="acore_auth acore_characters acore_world"
 
-# ----- INIT -----
+# ------------------------------
 
-cd "$SCRIPT_DIR"
+create_backup() {
 
-# ----- START -----
-
-echo "Start creating backups at: $STAMP_FULL"
-echo "Path: $BACKUPS_DIR"
-
-for database in $DATABASES; do 
-
-    file_name="$database-$STAMP_FULL.$FILE_EXT"
-    file_path="$FILE_DIR/$file_name"
+    local database="$1"
+    local file_path="$2"
 
     echo -e "\nStarted backup for $database"
-    
-    # Create folder
-    mkdir -p "$FILE_DIR"
-
-    # Create file path
-    touch "$file_path"
+    echo -e "Target path: $file_path"
+        
+    mkdir -p "$FILE_DIR" # Create folder
+    touch "$file_path" # Create file
 
     # Create backup
     docker compose exec -T "$DATABASE_NAME" mysqldump -h 127.0.0.1 -P"$DATABASE_CONTAINER_PORT" -u"$DATABASE_USER" -p"$DATABASE_PASSWORD" $database > "$file_path"
 
     echo "Completed !"
-done
+}
 
-# ----- FINISH -----
+create_backups() {
 
-echo -e "\n Backups created successfully !"
+    cd "$SCRIPT_DIR" || return 1
+
+    echo "Start creating backups at: $STAMP_FULL"
+    echo "Path: $BACKUPS_DIR"
+
+    local database
+    local file_name
+    local file_path
+    
+    for database in $DATABASES; do 
+    
+        file_name="$database-$STAMP_FULL.$FILE_EXT"
+        file_path="$FILE_DIR/$file_name"
+
+        create_backup "$database" "$file_path"
+    done
+
+    echo -e "\nBackups created successfully !"
+}
+
+main() {
+    create_backups
+}
+
+main
